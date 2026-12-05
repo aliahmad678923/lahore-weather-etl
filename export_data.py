@@ -13,8 +13,14 @@ import pandas as pd
 from load import DATABASE_FILE, TABLE_NAME
 
 OUTPUT_FILE = Path(__file__).parent / "website" / "data.json"
+MODEL_OUTPUTS = Path(__file__).parent / "outputs"  # written by train_model.py (Project 2)
 SEASON_ORDER = ["Winter", "Spring", "Summer", "Monsoon", "Autumn"]
 WEATHER_COLUMNS = ["temp_max", "temp_min", "rainfall", "humidity", "wind_speed"]
+
+
+def csv_records(path):
+    """Read a CSV into a list of rows for JSON (empty cells become null)."""
+    return json.loads(pd.read_csv(path).to_json(orient="records"))
 
 
 def export_data():
@@ -62,6 +68,12 @@ def export_data():
                   [["date", *WEATHER_COLUMNS, "season", "heatwave_day"]]
                   .to_dict("records"),
     }
+
+    # Project 2: the model's results on the 2025 test year, if train_model.py has been run
+    if (MODEL_OUTPUTS / "test_predictions.csv").exists():
+        data["model_metrics"] = csv_records(MODEL_OUTPUTS / "test_metrics.csv")
+        data["model_predictions"] = csv_records(MODEL_OUTPUTS / "test_predictions.csv")
+        data["model_best"] = csv_records(MODEL_OUTPUTS / "cv_results.csv")[0]  # rank 1 = best
 
     OUTPUT_FILE.parent.mkdir(exist_ok=True)
     OUTPUT_FILE.write_text(json.dumps(data), encoding="utf-8")

@@ -1,0 +1,3 @@
+model,mae,mse,rmse,r2
+Random Forest pipeline,1.303,3.498,1.87,0.934
+Baseline (tomorrow = today),1.343,3.699,1.923,0.931

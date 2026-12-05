@@ -62,7 +62,7 @@
 <body>
 <main>
   <h1>Lahore Weather 2020–2025</h1>
-  <p class="subtitle">Daily weather from the Open-Meteo Historical Weather API, cleaned with pandas, validated with Pydantic and stored in SQLite.</p>
+  <p class="subtitle">Daily weather from the Open-Meteo Historical Weather API, cleaned with pandas, validated with Pydantic and stored in SQLite, plus a scikit-learn model that predicts tomorrow's maximum temperature.</p>
 
   <div class="cards">
     <div class="card"><div class="label">Days</div><div class="value" id="days">–</div></div>
@@ -79,6 +79,7 @@
     <button data-tab="correlation">Correlation</button>
     <button data-tab="heatwaves">Heatwaves</button>
     <button data-tab="data">Data</button>
+    <button data-tab="prediction">Prediction</button>
   </nav>
 
   <section class="panel active" id="temperature">
@@ -127,6 +128,16 @@
     <div class="table-wrap"><table id="data-table"></table></div>
   </section>
 
+  <section class="panel" id="prediction">
+    <p>A scikit-learn Pipeline (imputer, scaler, one-hot encoder and a Random Forest) predicts <b>tomorrow's maximum temperature</b> from today's weather. It was tuned with time-series cross-validation on 2020–2024, then tested once on <b>2025</b>, a year it never saw.</p>
+    <h2>Test results on 2025</h2>
+    <div class="table-wrap"><table id="metrics-table"></table></div>
+    <p class="caption">MAE and RMSE are average errors in °C (lower is better); R² closer to 1 is better. The baseline simply says tomorrow will be as hot as today.</p>
+    <h2>Actual vs predicted, 2025</h2>
+    <div class="chart" id="chart-prediction"></div>
+    <p class="caption" id="best-params"></p>
+  </section>
+
   <footer>Source: Open-Meteo Historical Weather API (archive-api.open-meteo.com) · Lahore, 1 Jan 2020 to 31 Dec 2025.</footer>
 </main>
 
@@ -143,6 +154,7 @@
     date: "Date", season: "Season",
     temp_max: "High (°C)", temp_min: "Low (°C)", rainfall: "Rain (mm)",
     humidity: "Humidity (%)", wind_speed: "Wind (km/h)",
+    model: "Model", mae: "MAE (°C)", mse: "MSE", rmse: "RMSE (°C)", r2: "R²",
   };
 
   // Draw one Plotly chart with the same clean look as all the others
@@ -160,16 +172,16 @@
     Plotly.newPlot(id, traces, layout, { responsive: true, displayModeBar: false });
   }
 
-  // Show numbers with one decimal (JSON turns 26.0 into 26); humidity readings are whole numbers
-  function formatCell(value, column) {
+  // Show numbers with a fixed number of decimals (JSON turns 26.0 into 26); humidity readings are whole numbers
+  function formatCell(value, column, decimals) {
     if (typeof value !== "number") return value;
-    return column === "humidity" && Number.isInteger(value) ? value : value.toFixed(1);
+    return column === "humidity" && Number.isInteger(value) ? value : value.toFixed(decimals);
   }
 
   // Fill an HTML table from a list of rows
-  function fillTable(id, rows, columns) {
+  function fillTable(id, rows, columns, decimals = 1) {
     const head = columns.map(c => `<th>${LABELS[c]}</th>`).join("");
-    const body = rows.map(row => "<tr>" + columns.map(c => `<td>${formatCell(row[c], c)}</td>`).join("") + "</tr>").join("");
+    const body = rows.map(row => "<tr>" + columns.map(c => `<td>${formatCell(row[c], c, decimals)}</td>`).join("") + "</tr>").join("");
     document.getElementById(id).innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
   }
 
@@ -266,6 +278,27 @@
           document.getElementById("data-count").textContent = `${rows.length} days in ${year}`;
           fillTable("data-table", rows, ["date", ...COLUMNS, "season"]);
         });
+      },
+
+      prediction() {
+        if (!data.model_predictions) {
+          document.getElementById("best-params").textContent = "Run train_model.py, then export_data.py, to see the model's results here.";
+          return;
+        }
+        fillTable("metrics-table", data.model_metrics, ["model", "mae", "mse", "rmse", "r2"], 3);
+
+        const p = data.model_predictions;
+        draw("chart-prediction", [
+          { x: p.map(d => d.date), y: p.map(d => d.actual_temp_max), name: "Actual", mode: "lines",
+            line: { color: BLUE, width: 1.5 }, hovertemplate: "%{y:.1f} °C" },
+          { x: p.map(d => d.date), y: p.map(d => d.predicted_temp_max), name: "Predicted", mode: "lines",
+            line: { color: ORANGE, width: 1.2 }, hovertemplate: "%{y:.1f} °C" },
+        ], "°C", { hovermode: "x unified" });
+
+        const b = data.model_best;
+        document.getElementById("best-params").textContent =
+          `Best hyperparameters from the search (CV MAE ${b.cv_mae} °C): n_estimators ${b.n_estimators}, ` +
+          `max_depth ${b.max_depth ?? "None"}, min_samples_split ${b.min_samples_split}, min_samples_leaf ${b.min_samples_leaf}.`;
       },
     };
 
