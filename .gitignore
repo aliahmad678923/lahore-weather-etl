@@ -1,3 +1,6 @@
 __pycache__/
 .ipynb_checkpoints/
 .vercel/
+mlflow.db
+mlruns/
+mlartifacts/

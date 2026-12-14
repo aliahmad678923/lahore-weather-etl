@@ -1,0 +1,15 @@
+{
+  "hidden_layers": 3,
+  "neurons": 64,
+  "dropout": 0.06142329847354069,
+  "learning_rate": 0.0023799586041021977,
+  "batch_size": 32,
+  "optimizer": "AdamW",
+  "hidden_sizes": [
+    64,
+    32,
+    16
+  ],
+  "epochs": 14,
+  "val_mae": 1.087
+}

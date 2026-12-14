@@ -62,7 +62,7 @@
 <body>
 <main>
   <h1>Lahore Weather 2020–2025</h1>
-  <p class="subtitle">Daily weather from the Open-Meteo Historical Weather API, cleaned with pandas, validated with Pydantic and stored in SQLite, plus a scikit-learn model that predicts tomorrow's maximum temperature.</p>
+  <p class="subtitle">Daily weather from the Open-Meteo Historical Weather API, cleaned with pandas, validated with Pydantic and stored in SQLite, plus scikit-learn and PyTorch models that predict tomorrow's maximum temperature.</p>
 
   <div class="cards">
     <div class="card"><div class="label">Days</div><div class="value" id="days">–</div></div>
@@ -129,7 +129,7 @@
   </section>
 
   <section class="panel" id="prediction">
-    <p>A scikit-learn Pipeline (imputer, scaler, one-hot encoder and a Random Forest) predicts <b>tomorrow's maximum temperature</b> from today's weather. It was tuned with time-series cross-validation on 2020–2024, then tested once on <b>2025</b>, a year it never saw.</p>
+    <p>Two models predict <b>tomorrow's maximum temperature</b> from today's weather. A scikit-learn Random Forest pipeline, tuned with time-series cross-validation, and a PyTorch neural network, tuned with Optuna and tracked in MLflow. Both learned from 2020–2024 and were tested once on <b>2025</b>, a year they never saw.</p>
     <h2>Test results on 2025</h2>
     <div class="table-wrap"><table id="metrics-table"></table></div>
     <p class="caption">MAE and RMSE are average errors in °C (lower is better); R² closer to 1 is better. The baseline simply says tomorrow will be as hot as today.</p>
@@ -146,6 +146,7 @@
   const LIGHT_BLUE = "#9ec5f4";
   const ORANGE = "#eb6834";
   const RED = "#e34948";
+  const GREEN = "#1baf7a";
   const GREY = "#898781";
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const SEASONS = ["Winter", "Spring", "Summer", "Monsoon", "Autumn"];
@@ -291,14 +292,24 @@
         draw("chart-prediction", [
           { x: p.map(d => d.date), y: p.map(d => d.actual_temp_max), name: "Actual", mode: "lines",
             line: { color: BLUE, width: 1.5 }, hovertemplate: "%{y:.1f} °C" },
-          { x: p.map(d => d.date), y: p.map(d => d.predicted_temp_max), name: "Predicted", mode: "lines",
+          { x: p.map(d => d.date), y: p.map(d => d.predicted_temp_max), name: "Random Forest", mode: "lines",
             line: { color: ORANGE, width: 1.2 }, hovertemplate: "%{y:.1f} °C" },
+          ...(data.nn_predictions ? [{
+            x: data.nn_predictions.map(d => d.date), y: data.nn_predictions.map(d => d.predicted_temp_max),
+            name: "Neural network", mode: "lines", line: { color: GREEN, width: 1.2 }, hovertemplate: "%{y:.1f} °C",
+          }] : []),
         ], "°C", { hovermode: "x unified" });
 
         const b = data.model_best;
-        document.getElementById("best-params").textContent =
-          `Best hyperparameters from the search (CV MAE ${b.cv_mae} °C): n_estimators ${b.n_estimators}, ` +
+        let text = `Random Forest's best hyperparameters (CV MAE ${b.cv_mae} °C): n_estimators ${b.n_estimators}, ` +
           `max_depth ${b.max_depth ?? "None"}, min_samples_split ${b.min_samples_split}, min_samples_leaf ${b.min_samples_leaf}.`;
+        if (data.nn_best) {
+          const n = data.nn_best;
+          text += ` Neural network's best settings from Optuna (validation MAE ${n.val_mae} °C): hidden layers ` +
+            `${n.hidden_sizes.join(" → ")}, ${n.optimizer}, learning rate ${n.learning_rate.toFixed(4)}, ` +
+            `batch size ${n.batch_size}, dropout ${n.dropout.toFixed(2)}, ${n.epochs} epochs.`;
+        }
+        document.getElementById("best-params").textContent = text;
       },
     };
 

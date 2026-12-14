@@ -1,0 +1,2 @@
+model,mae,mse,rmse,r2
+PyTorch neural network,1.31,3.529,1.879,0.934

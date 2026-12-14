@@ -4,8 +4,9 @@
 |---|---|---|
 | **Project 1: ETL + EDA** | Downloads 6 years of Lahore weather, cleans and validates it, stores it in SQLite and explores it | `main.py`, `eda.ipynb` |
 | **Project 2: ML pipeline** | Predicts tomorrow's maximum temperature with a scikit-learn Pipeline, tuned with time-series cross-validation and tested on 2025 | `train_model.py` |
+| **Project 3: PyTorch + MLflow** | Predicts the same thing with a PyTorch neural network, tuned with Optuna, with every experiment tracked in MLflow | `train_pytorch.py` |
 
-The exact version submitted for Project 1 is saved as the `project-1` tag on GitHub.
+The exact versions submitted for Projects 1 and 2 are saved as the `project-1` and `project-2` tags on GitHub.
 
 ## Tools we used
 
@@ -19,6 +20,9 @@ The exact version submitted for Project 1 is saved as the `project-1` tag on Git
 | **Jupyter Notebook** | Where the analysis lives (EDA) |
 | **matplotlib + seaborn** | Draw the charts in the notebook |
 | **scikit-learn** | The prediction model: Pipeline, cross-validation, hyperparameter search (Project 2) |
+| **PyTorch** | The neural network (Project 3) |
+| **Optuna** | Tries different network settings and keeps the best (Project 3) |
+| **MLflow** | Records every experiment: settings, losses, scores, charts and the trained model (Project 3) |
 | **HTML + Plotly.js** | The website's page and its interactive charts (hover, zoom) |
 | **Vercel** | Hosts the website for free |
 
@@ -88,7 +92,26 @@ Test results on 2025:
 Baseline (tomorrow = today) 1.343 3.699 1.923 0.931
 ```
 
-**Step 4: update and open the website:**
+**Step 4: train and track the neural network** (Project 3, takes about 2 minutes):
+
+```
+python train_pytorch.py
+mlflow ui
+```
+
+The first command trains 22 networks (our proposal's design, 20 Optuna trials and the final best model) and records each one in MLflow. It ends with:
+
+```
+Test results on 2025:
+                      model   mae   mse  rmse    r2
+     Random Forest pipeline 1.303 3.498 1.870 0.934
+     PyTorch neural network 1.310 3.529 1.879 0.934
+Baseline (tomorrow = today) 1.343 3.699 1.923 0.931
+```
+
+The second command starts the MLflow UI: open http://localhost:5000, choose **Model training** at the top left and open the experiment **lahore-temperature-pytorch** to compare all runs. Press `Ctrl+C` to stop it.
+
+**Step 5: update and open the website:**
 
 ```
 python export_data.py
@@ -97,13 +120,14 @@ python -m http.server 8000 -d website
 
 The first command saves the results into `website/data.json`. The second one serves the website: open http://localhost:8000 in your browser. Press `Ctrl+C` in the terminal to stop it.
 
-Running `main.py` or `train_model.py` again is safe. They rebuild the table and rewrite the output files from scratch, so no duplicate rows.
+Running `main.py`, `train_model.py` or `train_pytorch.py` again is safe. They rebuild the table and rewrite the output files from scratch, so no duplicate rows. (Each run of `train_pytorch.py` adds 22 new runs in MLflow: that is MLflow keeping a history of every experiment.)
 
 ## How it works
 
 ```
 Open-Meteo API  →  extract.py  →  transform.py  →  load.py  →  lahore_weather.db  →  eda.ipynb
                                                                                   →  train_model.py  →  outputs/
+                                                                                  →  train_pytorch.py  →  outputs/ + MLflow
                                                                                   →  export_data.py  →  website/
 ```
 
@@ -138,15 +162,25 @@ Seasons follow Pakistan's calendar: Winter (Dec–Feb), Spring (Mar–Apr), Summ
 - **Evaluation:** MAE, MSE, RMSE and R² on 2025, compared with a simple baseline that says "tomorrow will be as hot as today".
 - **Outputs** (in `outputs/`, overwritten on every run): `test_metrics.csv`, `test_predictions.csv`, `cv_results.csv` and the chart `actual_vs_predicted.png`.
 
+**`train_pytorch.py`** (Project 3): predicts the same thing with a **PyTorch neural network**, using the same features as Project 2 so the results can be compared.
+- **Split:** train on 2020–2023, **validate on 2024** (for early stopping and choosing settings), test on 2025. The scaler and encoder are fitted on the training years only.
+- **Network (`MLP`):** inputs → hidden layers (each `Linear` + `ReLU` + `Dropout`) → 1 output. Our proposal's design is 2 hidden layers of 64 and 32 neurons.
+- **Training:** mini-batches from a `DataLoader`, forward pass, `MSELoss`, backpropagation and an optimizer step. After every epoch the network is checked on 2024 in `model.eval()` mode (dropout off, inside `torch.no_grad()`), and training goes back to `model.train()` mode. **Early stopping** ends training when the validation loss hasn't improved for 10 epochs and keeps the best epoch's weights.
+- **Tuning with Optuna:** 20 trials searching the number of hidden layers (1–3), neurons (32/64/128), dropout (0–0.3), learning rate (0.0001–0.01), batch size (16/32/64) and optimizer (Adam, AdamW, RMSprop). Each trial is scored by its validation MAE on 2024.
+- **Final model:** the best settings are retrained on 2020–2024 (the same years the Random Forest learned from) for the best number of epochs, then tested **once** on 2025.
+- **MLflow** records every run in `mlflow.db`: the settings (parameters), the training and validation loss for every epoch, MAE/RMSE/R², a loss-curve chart, and for the final run the test scores, the actual-vs-predicted chart, the results files and the **trained model** itself (`mlflow.pytorch.log_model`).
+- **Same numbers every time:** a fixed random seed (42) for the weights, the batch order and Optuna.
+- **Outputs** (in `outputs/`, overwritten on every run): `pytorch_test_metrics.csv`, `pytorch_test_predictions.csv`, `pytorch_best_config.json`, `pytorch_loss_curve.png` and `pytorch_actual_vs_predicted.png`.
+
 **`export_data.py`**: reads `lahore_weather.db`, does the same calculations as the notebook (yearly averages, monthly rain, seasons, correlation, heatwave days) and saves the results into `website/data.json`, together with the model's results from `outputs/`. All the maths stays in Python.
 
-**`website/index.html`**: the website. It loads `data.json` and draws it: summary cards, seven tabs with interactive charts (hover for exact values, drag to zoom, double-click to zoom out, click a legend item to hide it), a year picker for the heatwave chart, a table of the data and the model's predictions. It never calls the weather API, so it keeps working even if Open-Meteo is down.
+**`website/index.html`**: the website. It loads `data.json` and draws it: summary cards, seven tabs with interactive charts (hover for exact values, drag to zoom, double-click to zoom out, click a legend item to hide it), a year picker for the heatwave chart, a table of the data and both models' predictions. It never calls the weather API, so it keeps working even if Open-Meteo is down.
 
 ## Deploying the website
 
 The website is just two files (`index.html` and `data.json`), so Vercel hosts it as a plain static site. `vercel.json` tells Vercel exactly that: use no framework and serve the `website/` folder. Without it, Vercel sees `main.py` and wrongly treats the whole repo as a Python web server.
 
-Vercel is connected to this GitHub repo, so every push to `main` publishes a new version automatically. So to update the live site: run `python main.py`, `python train_model.py` and `python export_data.py`, then commit and push.
+Vercel is connected to this GitHub repo, so every push to `main` publishes a new version automatically. So to update the live site: run `python main.py`, `python train_model.py`, `python train_pytorch.py` and `python export_data.py`, then commit and push.
 
 ## Project files
 
@@ -157,8 +191,9 @@ lahore-weather-etl/
 ├── load.py             Step 3: save into SQLite
 ├── main.py             Runs steps 1–3
 ├── eda.ipynb           The analysis
-├── train_model.py      Project 2: trains and tests the prediction model
-├── outputs/            The model's results (created by train_model.py)
+├── train_model.py      Project 2: trains and tests the Random Forest model
+├── train_pytorch.py    Project 3: trains, tunes and tracks the neural network
+├── outputs/            The models' results (created by the two scripts above)
 ├── export_data.py      Saves the results for the website
 ├── website/
 │   ├── index.html      The website
@@ -168,10 +203,13 @@ lahore-weather-etl/
 └── requirements.txt    Libraries to install
 ```
 
+`mlflow.db` and `mlruns/` (MLflow's records) are created on your own laptop when you run `train_pytorch.py`. They are not in the repo because they contain your computer's file paths.
+
 ## If something goes wrong
 
 - **`pip` or `python` not found**: try `py -m pip install -r requirements.txt` and `py main.py` (Windows).
 - **Connection error when running `main.py`**: check your internet. The API needs to be reachable.
 - **Notebook or `train_model.py` says `no such table: daily_weather`**: run `python main.py` first so the database exists.
-- **`No module named 'sklearn'`**: run `pip install -r requirements.txt` again; scikit-learn was added for Project 2.
+- **`No module named 'sklearn'` / `'torch'` / `'mlflow'` / `'optuna'`**: run `pip install -r requirements.txt` again; these were added for Projects 2 and 3. PyTorch is a large download.
+- **MLflow UI shows no runs**: run `mlflow ui` from inside this folder (where `mlflow.db` is), and pick **Model training** at the top left.
 - **Website is blank when you double-click `index.html`**: browsers block it from loading `data.json` that way. Use `python -m http.server 8000 -d website` and open http://localhost:8000 instead.

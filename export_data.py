@@ -75,6 +75,12 @@ def export_data():
         data["model_predictions"] = csv_records(MODEL_OUTPUTS / "test_predictions.csv")
         data["model_best"] = csv_records(MODEL_OUTPUTS / "cv_results.csv")[0]  # rank 1 = best
 
+    # Project 3: the PyTorch neural network's results on the same test year, if train_pytorch.py has been run
+    if "model_metrics" in data and (MODEL_OUTPUTS / "pytorch_test_predictions.csv").exists():
+        data["model_metrics"].insert(1, csv_records(MODEL_OUTPUTS / "pytorch_test_metrics.csv")[0])
+        data["nn_predictions"] = csv_records(MODEL_OUTPUTS / "pytorch_test_predictions.csv")
+        data["nn_best"] = json.loads((MODEL_OUTPUTS / "pytorch_best_config.json").read_text())
+
     OUTPUT_FILE.parent.mkdir(exist_ok=True)
     OUTPUT_FILE.write_text(json.dumps(data), encoding="utf-8")
     print(f"Exported {len(df)} days to {OUTPUT_FILE.relative_to(Path(__file__).parent)}")
