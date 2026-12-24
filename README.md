@@ -96,7 +96,7 @@ Baseline (tomorrow = today) 1.343 3.699 1.923 0.931
 
 ```
 python train_pytorch.py
-mlflow ui
+mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
 The first command trains 22 networks (our proposal's design, 20 Optuna trials and the final best model) and records each one in MLflow. It ends with:
@@ -168,9 +168,9 @@ Seasons follow Pakistan's calendar: Winter (Dec–Feb), Spring (Mar–Apr), Summ
 - **Training:** mini-batches from a `DataLoader`, forward pass, `MSELoss`, backpropagation and an optimizer step. After every epoch the network is checked on 2024 in `model.eval()` mode (dropout off, inside `torch.no_grad()`), and training goes back to `model.train()` mode. **Early stopping** ends training when the validation loss hasn't improved for 10 epochs and keeps the best epoch's weights.
 - **Tuning with Optuna:** 20 trials searching the number of hidden layers (1–3), neurons (32/64/128), dropout (0–0.3), learning rate (0.0001–0.01), batch size (16/32/64) and optimizer (Adam, AdamW, RMSprop). Each trial is scored by its validation MAE on 2024.
 - **Final model:** the best settings are retrained on 2020–2024 (the same years the Random Forest learned from) for the best number of epochs, then tested **once** on 2025.
-- **MLflow** records every run in `mlflow.db`: the settings (parameters), the training and validation loss for every epoch, MAE/RMSE/R², a loss-curve chart, and for the final run the test scores, the actual-vs-predicted chart, the results files and the **trained model** itself (`mlflow.pytorch.log_model`).
+- **MLflow** records every run in `mlflow.db`: the settings (parameters), the training and validation loss for every epoch, MAE/RMSE/R², a loss-curve chart, and for the final run the test scores, the actual-vs-predicted chart, the results files, the **trained model** itself (`mlflow.pytorch.log_model`) and the **fitted scaler/encoder** (`pytorch_preprocess.joblib`), which the model needs to predict from raw weather data.
 - **Same numbers every time:** a fixed random seed (42) for the weights, the batch order and Optuna.
-- **Outputs** (in `outputs/`, overwritten on every run): `pytorch_test_metrics.csv`, `pytorch_test_predictions.csv`, `pytorch_best_config.json`, `pytorch_loss_curve.png` and `pytorch_actual_vs_predicted.png`.
+- **Outputs** (in `outputs/`, overwritten on every run): `pytorch_test_metrics.csv`, `pytorch_test_predictions.csv`, `pytorch_best_config.json`, `pytorch_preprocess.joblib`, `pytorch_loss_curve.png` (training and validation loss of the best settings during tuning) and `pytorch_actual_vs_predicted.png`.
 
 **`export_data.py`**: reads `lahore_weather.db`, does the same calculations as the notebook (yearly averages, monthly rain, seasons, correlation, heatwave days) and saves the results into `website/data.json`, together with the model's results from `outputs/`. All the maths stays in Python.
 
@@ -211,5 +211,5 @@ lahore-weather-etl/
 - **Connection error when running `main.py`**: check your internet. The API needs to be reachable.
 - **Notebook or `train_model.py` says `no such table: daily_weather`**: run `python main.py` first so the database exists.
 - **`No module named 'sklearn'` / `'torch'` / `'mlflow'` / `'optuna'`**: run `pip install -r requirements.txt` again; these were added for Projects 2 and 3. PyTorch is a large download.
-- **MLflow UI shows no runs**: run `mlflow ui` from inside this folder (where `mlflow.db` is), and pick **Model training** at the top left.
+- **MLflow UI shows no runs**: run `mlflow ui --backend-store-uri sqlite:///mlflow.db` from inside this folder (where `mlflow.db` is), and pick **Model training** at the top left.
 - **Website is blank when you double-click `index.html`**: browsers block it from loading `data.json` that way. Use `python -m http.server 8000 -d website` and open http://localhost:8000 instead.
