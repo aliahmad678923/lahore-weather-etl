@@ -6,6 +6,7 @@ Run it after main.py:  python train_model.py
 import sqlite3
 from pathlib import Path
 
+import joblib
 import matplotlib
 matplotlib.use("Agg")  # save charts as files instead of opening a window
 import matplotlib.pyplot as plt
@@ -22,6 +23,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from load import DATABASE_FILE, TABLE_NAME
 
 OUTPUT_DIR = Path(__file__).parent / "outputs"
+MODEL_FILE = OUTPUT_DIR / "random_forest.joblib"
 TEST_YEAR = 2025  # train on 2020-2024, keep 2025 as the held-out test set
 
 # What the model sees for each day
@@ -144,3 +146,9 @@ fig.tight_layout()
 fig.savefig(OUTPUT_DIR / "actual_vs_predicted.png", dpi=120)
 
 print(f"\nSaved test_metrics.csv, test_predictions.csv, cv_results.csv and actual_vs_predicted.png in {OUTPUT_DIR.name}/")
+
+# Save the whole trained Pipeline (preprocessing + model), then load it back to prove it works
+joblib.dump(search.best_estimator_, MODEL_FILE)
+loaded_model = joblib.load(MODEL_FILE)
+same = np.allclose(loaded_model.predict(test[FEATURES]), test["predicted"])
+print(f"Saved the model as {MODEL_FILE.name}. Reloaded model gives the same predictions: {same}")

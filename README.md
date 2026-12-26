@@ -2,7 +2,7 @@
 
 | Part | What it does | Main files |
 |---|---|---|
-| **Project 1: ETL + EDA** | Downloads 6 years of Lahore weather, cleans and validates it, stores it in SQLite and explores it | `main.py`, `eda.ipynb` |
+| **Project 1: ETL + EDA** | Downloads 6 years of Lahore weather, cleans and validates it, stores it in SQLite and CSV, and explores it | `main.py`, `eda.ipynb` |
 | **Project 2: ML pipeline** | Predicts tomorrow's maximum temperature with a scikit-learn Pipeline, tuned with time-series cross-validation and tested on 2025 | `train_model.py` |
 | **Project 3: PyTorch + MLflow** | Predicts the same thing with a PyTorch neural network, tuned with Optuna, with every experiment tracked in MLflow | `train_pytorch.py` |
 
@@ -16,7 +16,9 @@ The exact versions submitted for Projects 1 and 2 are saved as the `project-1` a
 | **requests** | Calls the weather API (Extract) |
 | **pandas** | Cleans and reshapes the data (Transform) |
 | **Pydantic** | Checks every row follows our rules (Transform) |
-| **SQLite** | Stores the clean data in one file, `lahore_weather.db` (Load) |
+| **SQLite** | Stores the clean data in one file, `lahore_weather.db` (Load). The same data is also saved as `lahore_weather.csv` |
+| **python-dotenv** | Reads the API address from the `.env` file (Extract) |
+| **joblib** | Saves the trained Random Forest Pipeline and loads it back (Project 2) |
 | **Jupyter Notebook** | Where the analysis lives (EDA) |
 | **matplotlib + seaborn** | Draw the charts in the notebook |
 | **scikit-learn** | The prediction model: Pipeline, cross-validation, hyperparameter search (Project 2) |
@@ -26,7 +28,7 @@ The exact versions submitted for Projects 1 and 2 are saved as the `project-1` a
 | **HTML + Plotly.js** | The website's page and its interactive charts (hover, zoom) |
 | **Vercel** | Hosts the website for free |
 
-The data comes from the free **Open-Meteo Historical Weather API**. No account or API key needed.
+The data comes from the free **Open-Meteo Historical Weather API**. No account or API key needed, so `.env` only holds the API's address.
 
 **Live website:** https://lahore-weather-etl-eta.vercel.app/
 
@@ -41,7 +43,9 @@ You just need **Python 3.10 or newer** installed.
    pip install -r requirements.txt
    ```
 
-That's it.
+That's it. Optional: copy `.env.example` to `.env` if you want to change the API address. Without it, the normal address is used.
+
+To try the API in **Postman**, import `postman_collection.json` and press **Send**.
 
 ## Running it
 
@@ -63,6 +67,7 @@ Missing values found: 0
 
 Step 3: Load
 Loaded 2192 rows into lahore_weather.db (table: daily_weather)
+Saved 2192 rows to lahore_weather.csv
 ```
 
 **Step 2: open the analysis:**
@@ -142,7 +147,7 @@ Open-Meteo API  →  extract.py  →  transform.py  →  load.py  →  lahore_we
 
 Seasons follow Pakistan's calendar: Winter (Dec–Feb), Spring (Mar–Apr), Summer (May–Jun), Monsoon (Jul–Sep), Autumn (Oct–Nov).
 
-**`load.py`**: writes the table into `lahore_weather.db` as a table called `daily_weather`, then counts the rows to confirm.
+**`load.py`**: writes the table into `lahore_weather.db` as a table called `daily_weather`, then counts the rows to confirm. It also saves the same table as `lahore_weather.csv`.
 
 **`main.py`**: runs the three steps above in order.
 
@@ -160,7 +165,7 @@ Seasons follow Pakistan's calendar: Winter (Dec–Feb), Spring (Mar–Apr), Summ
 - **Pipeline:** `SimpleImputer` + `StandardScaler` for the numbers and `OneHotEncoder` for month and season (combined with a `ColumnTransformer`), followed by a `RandomForestRegressor`. Because everything is one Pipeline, the imputer, scaler and encoder are only ever fitted on training data, so nothing leaks from the test set.
 - **Hyperparameter search:** `RandomizedSearchCV` tries 15 combinations of `n_estimators`, `max_depth`, `min_samples_split` and `min_samples_leaf`, scored by mean absolute error with `TimeSeriesSplit` (5 folds, always validating on days after the training days).
 - **Evaluation:** MAE, MSE, RMSE and R² on 2025, compared with a simple baseline that says "tomorrow will be as hot as today".
-- **Outputs** (in `outputs/`, overwritten on every run): `test_metrics.csv`, `test_predictions.csv`, `cv_results.csv` and the chart `actual_vs_predicted.png`.
+- **Outputs** (in `outputs/`, overwritten on every run): `test_metrics.csv`, `test_predictions.csv`, `cv_results.csv`, the chart `actual_vs_predicted.png` and the trained Pipeline `random_forest.joblib`. The script loads the saved model back and checks it gives the same predictions.
 
 **`train_pytorch.py`** (Project 3): predicts the same thing with a **PyTorch neural network**, using the same features as Project 2 so the results can be compared.
 - **Split:** train on 2020–2023, **validate on 2024** (for early stopping and choosing settings), test on 2025. The scaler and encoder are fitted on the training years only.
@@ -188,7 +193,7 @@ Vercel is connected to this GitHub repo, so every push to `main` publishes a new
 lahore-weather-etl/
 ├── extract.py          Step 1: get the data from the API
 ├── transform.py        Step 2: clean + validate
-├── load.py             Step 3: save into SQLite
+├── load.py             Step 3: save into SQLite and CSV
 ├── main.py             Runs steps 1–3
 ├── eda.ipynb           The analysis
 ├── train_model.py      Project 2: trains and tests the Random Forest model
@@ -200,6 +205,9 @@ lahore-weather-etl/
 │   └── data.json       The website's data (created by export_data.py)
 ├── vercel.json         Tells Vercel to serve the website folder
 ├── lahore_weather.db   The database (created by main.py)
+├── lahore_weather.csv  The same data as a CSV file (created by main.py)
+├── .env.example        Example settings file (copy it to .env)
+├── postman_collection.json  The API request, ready to import into Postman
 └── requirements.txt    Libraries to install
 ```
 
