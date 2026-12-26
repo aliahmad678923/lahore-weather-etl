@@ -1,8 +1,15 @@
 """Step 1 - EXTRACT: download Lahore's daily weather from the Open-Meteo API."""
 
-import requests
+import os
+from pathlib import Path
 
-API_URL = "https://archive-api.open-meteo.com/v1/archive"
+import requests
+from dotenv import load_dotenv
+
+# API settings live in the .env file, not in the code. Open-Meteo is free and needs no key;
+# an API that did need one would keep its key in .env too, so it never reaches GitHub.
+load_dotenv(Path(__file__).parent / ".env")
+API_URL = os.getenv("WEATHER_API_URL", "https://archive-api.open-meteo.com/v1/archive")
 
 # Lahore's coordinates and the years we want
 LATITUDE = 31.5204
