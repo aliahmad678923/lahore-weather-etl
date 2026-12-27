@@ -147,6 +147,19 @@ fig.savefig(OUTPUT_DIR / "actual_vs_predicted.png", dpi=120)
 
 print(f"\nSaved test_metrics.csv, test_predictions.csv, cv_results.csv and actual_vs_predicted.png in {OUTPUT_DIR.name}/")
 
+# Residuals (actual - predicted): the regression version of a confusion matrix
+residuals = predictions["actual_temp_max"] - predictions["predicted_temp_max"]
+print(f"Average residual: {residuals.mean():.2f} °C | within 2 °C: {(residuals.abs() <= 2).mean():.0%} of days")
+
+fig, ax = plt.subplots(figsize=(7, 4.5))
+ax.scatter(predictions["predicted_temp_max"], residuals, s=14, alpha=0.6, color="#2a78d6")
+ax.axhline(0, color="#898781", linestyle="--", linewidth=1)
+ax.set_title(f"Residuals on {TEST_YEAR}: points above 0 were hotter than predicted")
+ax.set_xlabel("Predicted maximum temperature (°C)")
+ax.set_ylabel("Actual - predicted (°C)")
+fig.tight_layout()
+fig.savefig(OUTPUT_DIR / "residuals.png", dpi=120)
+
 # Save the whole trained Pipeline (preprocessing + model), then load it back to prove it works
 joblib.dump(search.best_estimator_, MODEL_FILE)
 loaded_model = joblib.load(MODEL_FILE)

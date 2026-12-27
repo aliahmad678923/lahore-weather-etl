@@ -167,8 +167,8 @@ Seasons follow Pakistan's calendar: Winter (Dec–Feb), Spring (Mar–Apr), Summ
 - **Split:** train on 2020–2024 (1,827 days), test on 2025 (364 days). The test year is never used for training or tuning.
 - **Pipeline:** `SimpleImputer` + `StandardScaler` for the numbers and `OneHotEncoder` for month and season (combined with a `ColumnTransformer`), followed by a `RandomForestRegressor`. Because everything is one Pipeline, the imputer, scaler and encoder are only ever fitted on training data, so nothing leaks from the test set.
 - **Hyperparameter search:** `RandomizedSearchCV` tries 15 combinations of `n_estimators`, `max_depth`, `min_samples_split` and `min_samples_leaf`, scored by mean absolute error with `TimeSeriesSplit` (5 folds, always validating on days after the training days).
-- **Evaluation:** MAE, MSE, RMSE and R² on 2025, compared with a simple baseline that says "tomorrow will be as hot as today".
-- **Outputs** (in `outputs/`, overwritten on every run): `test_metrics.csv`, `test_predictions.csv`, `cv_results.csv`, the chart `actual_vs_predicted.png` and the trained Pipeline `random_forest.joblib`. The script loads the saved model back and checks it gives the same predictions.
+- **Evaluation:** MAE, MSE, RMSE and R² on 2025, compared with a simple baseline that says "tomorrow will be as hot as today". The residuals (actual minus predicted) show where the model misses.
+- **Outputs** (in `outputs/`, overwritten on every run): `test_metrics.csv`, `test_predictions.csv`, `cv_results.csv`, the charts `actual_vs_predicted.png` and `residuals.png`, and the trained Pipeline `random_forest.joblib`. The script loads the saved model back and checks it gives the same predictions.
 
 **`train_pytorch.py`** (Project 3): predicts the same thing with a **PyTorch neural network**, using the same features as Project 2 so the results can be compared.
 - **Split:** train on 2020–2023, **validate on 2024** (for early stopping and choosing settings), test on 2025. The scaler and encoder are fitted on the training years only.
