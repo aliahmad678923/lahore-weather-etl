@@ -1,15 +1,24 @@
 """Step 1 - EXTRACT: download Lahore's daily weather from the Open-Meteo API."""
 
-import os
 from pathlib import Path
 
 import requests
-from dotenv import load_dotenv
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# API settings live in the .env file, not in the code. Open-Meteo is free and needs no key;
-# an API that did need one would keep its key in .env too, so it never reaches GitHub.
-load_dotenv(Path(__file__).parent / ".env")
-API_URL = os.getenv("WEATHER_API_URL", "https://archive-api.open-meteo.com/v1/archive")
+
+class Settings(BaseSettings):
+    """API settings, read from the .env file and checked by Pydantic.
+
+    Open-Meteo is free and needs no key. An API that did need one would keep its key
+    in .env too, so it never reaches GitHub.
+    """
+
+    model_config = SettingsConfigDict(env_file=Path(__file__).parent / ".env", extra="ignore")
+
+    weather_api_url: str = "https://archive-api.open-meteo.com/v1/archive"
+
+
+API_URL = Settings().weather_api_url
 
 # Lahore's coordinates and the years we want
 LATITUDE = 31.5204

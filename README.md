@@ -17,7 +17,7 @@ The exact versions submitted for Projects 1 and 2 are saved as the `project-1` a
 | **pandas** | Cleans and reshapes the data (Transform) |
 | **Pydantic** | Checks every row follows our rules (Transform) |
 | **SQLite** | Stores the clean data in one file, `lahore_weather.db` (Load). The same data is also saved as `lahore_weather.csv` |
-| **python-dotenv** | Reads the API address from the `.env` file (Extract) |
+| **pydantic-settings** | Reads the API address from the `.env` file and checks it (Extract) |
 | **joblib** | Saves the trained Random Forest Pipeline and loads it back (Project 2) |
 | **Jupyter Notebook** | Where the analysis lives (EDA) |
 | **matplotlib + seaborn** | Draw the charts in the notebook |
@@ -62,8 +62,10 @@ Step 1: Extract
 Extracted 2192 days of weather data
 
 Step 2: Transform
+Duplicate days removed: 0
 Missing values found: 0
 2192 of 2192 days passed validation
+Rows before cleaning: 2192 | rows after: 2192
 
 Step 3: Load
 Loaded 2192 rows into lahore_weather.db (table: daily_weather)
@@ -141,6 +143,7 @@ Open-Meteo API  →  extract.py  →  transform.py  →  load.py  →  lahore_we
 **`transform.py`**: turns the response into a pandas table, then:
 - gives the columns short names (`temp_max`, `temp_min`, `rainfall`, `humidity`, `wind_speed`)
 - turns the date text into real dates
+- removes duplicates, so there is only one row per date
 - handles missing values: gaps in temperature, humidity or wind are filled from the days around them; days with no rainfall value are dropped (rain can't be guessed)
 - validates every row with a Pydantic model (`WeatherDay`). A row is dropped if humidity isn't between 0 and 100, rainfall or wind speed is negative, or the low temperature is higher than the high
 - adds `year`, `month` and `season` columns
