@@ -213,3 +213,12 @@ lahore-weather-etl/
 - **`No module named 'sklearn'` / `'torch'` / `'mlflow'` / `'optuna'`**: run `pip install -r requirements.txt` again; these were added for Projects 2 and 3. PyTorch is a large download.
 - **MLflow UI shows no runs**: run `mlflow ui --backend-store-uri sqlite:///mlflow.db` from inside this folder (where `mlflow.db` is), and pick **Model training** at the top left.
 - **Website is blank when you double-click `index.html`**: browsers block it from loading `data.json` that way. Use `python -m http.server 8000 -d website` and open http://localhost:8000 instead.
+
+
+## Team
+
+| Name | What they did |
+|---|---|
+| Ali Ahmad | Built the first version of all three projects |
+| Touraish Rizwan | Improved Project 3; added the CSV, .env, saved model and residuals |
+| HIS NAME | Improved Project 1 |
