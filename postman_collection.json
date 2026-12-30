@@ -1,0 +1,54 @@
+{
+  "info": {
+    "name": "Lahore Weather",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "One week of Lahore weather",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://archive-api.open-meteo.com/v1/archive?latitude=31.5204&longitude=74.3587&start_date=2025-01-01&end_date=2025-01-07&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean,wind_speed_10m_max&timezone=Asia/Karachi",
+          "protocol": "https",
+          "host": [
+            "archive-api",
+            "open-meteo",
+            "com"
+          ],
+          "path": [
+            "v1",
+            "archive"
+          ],
+          "query": [
+            {
+              "key": "latitude",
+              "value": "31.5204"
+            },
+            {
+              "key": "longitude",
+              "value": "74.3587"
+            },
+            {
+              "key": "start_date",
+              "value": "2025-01-01"
+            },
+            {
+              "key": "end_date",
+              "value": "2025-01-07"
+            },
+            {
+              "key": "daily",
+              "value": "temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean,wind_speed_10m_max"
+            },
+            {
+              "key": "timezone",
+              "value": "Asia/Karachi"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

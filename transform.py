@@ -50,7 +50,12 @@ def transform(raw_data):
     # 2. Parse the date text into real dates
     df["date"] = pd.to_datetime(df["date"])
 
-    # 3. Handle missing values
+    # 3. Remove duplicates: keep only one row per date
+    rows_before = len(df)
+    df = df.drop_duplicates(subset="date")
+    print(f"Duplicate days removed: {rows_before - len(df)}")
+
+    # 4. Handle missing values
     print(f"Missing values found: {df.isna().sum().sum()}")
     # Temperature, humidity and wind change gradually from day to day,
     # so a gap is filled using the days before and after it
@@ -59,7 +64,7 @@ def transform(raw_data):
     # Rainfall can't be guessed, so any day still missing a value is dropped
     df = df.dropna()
 
-    # 4. Validate every row with Pydantic and keep only the valid ones
+    # 5. Validate every row with Pydantic and keep only the valid ones
     valid_rows = []
     for row in df.to_dict("records"):
         try:
@@ -69,8 +74,9 @@ def transform(raw_data):
             print(f"Dropped {row['date'].date()}: {error.errors()[0]['msg']}")
     print(f"{len(valid_rows)} of {len(df)} days passed validation")
     df = pd.DataFrame(valid_rows)
+    print(f"Rows before cleaning: {rows_before} | rows after: {len(df)}")
 
-    # 5. Add year, month and season columns for the analysis
+    # 6. Add year, month and season columns for the analysis
     df["year"] = df["date"].dt.year
     df["month"] = df["date"].dt.month
     df["season"] = df["month"].apply(get_season)
